@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Rejoindre une journée — ParkTracker</title>
+<link href="/assets/logo-dark-bg.png" rel="icon" type="image/png">
+<!--
+  PAGE « REJOINDRE UNE JOURNÉE » (ParkPlanner)
+  Adresse partagée par l'application : https://parktracker.fr/rejoindre/?c=CODE
+
+  - Téléphone avec ParkTracker installé : ouvre l'app sur l'écran
+    « Rejoindre » (parktracker://plan-join?c=CODE). Sans compte, l'app fait
+    créer un compte puis rejoint le groupe toute seule.
+  - Téléphone SANS l'app : boutons App Store / Google Play, et le CODE à
+    saisir après l'installation (Communauté → Journées → « J'ai un code »).
+  - Ordinateur : QR code à scanner avec le téléphone, et le code.
+
+  Le code n'est envoyé nulle part par cette page (aucun appel réseau, aucun
+  stockage). Il ne donne accès qu'à un programme de visite, et seulement après
+  connexion dans l'application.
+-->
+<style>
+  :root { --fond:#0F1115; --carte:#1A1D23; --bord:#2E323B; --texte:#F5F5F7; --attenue:#9AA0AA; --accent:#FF5A36; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+         background:var(--fond); color:var(--texte);
+         font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .carte { width:100%; max-width:460px; background:var(--carte); border:1px solid var(--bord); border-radius:18px;
+           padding:32px 28px; text-align:center; }
+  .logo { width:64px; height:64px; border-radius:16px; margin-bottom:12px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { color:var(--attenue); margin:0 0 16px; }
+  .bouton { display:block; width:100%; padding:15px 20px; margin-top:10px; border:0; border-radius:12px;
+            background:var(--accent); color:#fff; font-size:16px; font-weight:600; text-decoration:none; cursor:pointer; }
+  .bouton.second { background:transparent; border:1px solid var(--bord); color:var(--texte); }
+  .bouton:active { opacity:.85; }
+  .code { margin:18px auto 6px; display:inline-flex; gap:10px; align-items:center; padding:12px 18px;
+          border:1px dashed var(--accent); border-radius:12px; font:700 26px/1 ui-monospace, Menlo, Consolas, monospace;
+          letter-spacing:4px; color:var(--texte); }
+  .copier { font:600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing:0;
+            background:var(--bord); color:var(--texte); border:0; border-radius:8px; padding:8px 10px; cursor:pointer; }
+  .qr { margin:20px auto 4px; width:190px; height:190px; background:#fff; border-radius:12px; padding:10px; }
+  .qr canvas, .qr img { width:100%; height:100%; display:block; }
+  .note { font-size:13.5px; color:var(--attenue); margin-top:14px; }
+  .erreur { color:var(--accent); font-weight:600; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main class="carte">
+  <img class="logo" src="/assets/logo-dark-bg.png" alt="ParkTracker">
+  <h1 id="titre" data-t="title">Rejoindre une journée au parc</h1>
+  <p data-t="intro">Un ami t'invite à préparer une journée au parc sur ParkTracker.</p>
+
+  <section id="mobile" hidden>
+    <a class="bouton" id="ouvrir" data-t="open">Ouvrir dans ParkTracker</a>
+    <p class="note" data-t="noApp">Pas encore l'application ? Installe-la (gratuit) :</p>
+    <a class="bouton second" id="ios" href="https://apps.apple.com/app/id6783854201" data-t="ios">Télécharger sur l'App Store</a>
+    <a class="bouton second" id="android" href="https://play.google.com/store/apps/details?id=com.parktracker.app" data-t="android">Télécharger sur Google Play</a>
+  </section>
+
+  <section id="ordinateur" hidden>
+    <p data-t="desktop">L'invitation s'ouvre dans l'application, sur ton téléphone. Scanne ce code avec l'appareil photo :</p>
+    <div class="qr" id="qr"></div>
+  </section>
+
+  <section id="avecCode" hidden>
+    <div class="code"><span id="codeTexte"></span><button class="copier" id="copier" type="button" data-t="copy">Copier</button></div>
+    <p class="note" data-t="afterInstall">Après l'installation : crée ton compte, puis Communauté → Journées → « J'ai un code », et saisis ce code.</p>
+  </section>
+
+  <section id="invalide" hidden>
+    <p class="erreur" data-t="invalid">Ce lien d'invitation est incomplet.</p>
+    <p class="note" data-t="invalidNote">Demande à la personne qui t'a invité de te renvoyer le lien.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+        integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+  var T = {
+    en: { title:'Join a park day', intro:'A friend invites you to plan a park day on ParkTracker.', open:'Open in ParkTracker',
+          noApp:"Don't have the app yet? Install it (free):", ios:'Download on the App Store', android:'Get it on Google Play',
+          desktop:'The invitation opens in the app, on your phone. Scan this code with your camera:', copy:'Copy', copied:'Copied!',
+          afterInstall:'After installing: create your account, then Community → My days → “I have a code”, and enter this code.',
+          invalid:'This invitation link is incomplete.', invalidNote:'Ask the person who invited you to send the link again.' },
+    de: { title:'Einem Parktag beitreten', intro:'Ein Freund lädt dich ein, einen Parktag auf ParkTracker zu planen.', open:'In ParkTracker öffnen',
+          noApp:'Noch keine App? Installiere sie (kostenlos):', ios:'Im App Store laden', android:'Bei Google Play laden',
+          desktop:'Die Einladung öffnet sich in der App auf deinem Handy. Scanne diesen Code mit der Kamera:', copy:'Kopieren', copied:'Kopiert!',
+          afterInstall:'Nach der Installation: Konto erstellen, dann Community → Meine Tage → „Ich habe einen Code“ und diesen Code eingeben.',
+          invalid:'Dieser Einladungslink ist unvollständig.', invalidNote:'Bitte die einladende Person, dir den Link erneut zu schicken.' },
+    nl: { title:'Deelnemen aan een parkdag', intro:'Een vriend nodigt je uit om een parkdag te plannen op ParkTracker.', open:'Openen in ParkTracker',
+          noApp:'Nog geen app? Installeer hem (gratis):', ios:'Download in de App Store', android:'Ontdek het op Google Play',
+          desktop:'De uitnodiging opent in de app, op je telefoon. Scan deze code met je camera:', copy:'Kopiëren', copied:'Gekopieerd!',
+          afterInstall:'Na installatie: maak je account aan, dan Community → Mijn dagen → “Ik heb een code” en voer deze code in.',
+          invalid:'Deze uitnodigingslink is onvolledig.', invalidNote:'Vraag degene die je uitnodigde de link opnieuw te sturen.' },
+    es: { title:'Unirse a un día en el parque', intro:'Un amigo te invita a preparar un día en el parque en ParkTracker.', open:'Abrir en ParkTracker',
+          noApp:'¿Aún no tienes la app? Instálala (gratis):', ios:'Descargar en el App Store', android:'Disponible en Google Play',
+          desktop:'La invitación se abre en la app, en tu móvil. Escanea este código con la cámara:', copy:'Copiar', copied:'¡Copiado!',
+          afterInstall:'Tras instalarla: crea tu cuenta y luego Comunidad → Mis días → «Tengo un código» e introduce este código.',
+          invalid:'Este enlace de invitación está incompleto.', invalidNote:'Pide a quien te invitó que te reenvíe el enlace.' }
+  };
+  var lang = (navigator.language || 'fr').slice(0, 2).toLowerCase();
+  var dict = T[lang];
+  if (dict) {
+    document.documentElement.lang = lang;
+    document.title = dict.title + ' — ParkTracker';
+    [].forEach.call(document.querySelectorAll('[data-t]'), function (el) {
+      var k = el.getAttribute('data-t'); if (dict[k]) el.textContent = dict[k];
+    });
+  }
+  function tr(k, fr) { return dict && dict[k] ? dict[k] : fr; }
+
+  // Code : 8 caractères (lettres sans I/O, chiffres 2 à 9). Rien d'autre n'est recopié.
+  var brut = '';
+  [location.search.slice(1), location.hash.slice(1)].forEach(function (bloc) {
+    bloc.split('&').forEach(function (paire) {
+      var i = paire.indexOf('=');
+      if (i > 0 && paire.slice(0, i) === 'c' && !brut) brut = decodeURIComponent(paire.slice(i + 1));
+    });
+  });
+  var code = (brut || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) {
+    document.getElementById('invalide').hidden = false;
+    return;
+  }
+
+  var lienApp = 'parktracker://plan-join?c=' + code;
+  var lienWeb = 'https://parktracker.fr/rejoindre/#c=' + code;
+  document.getElementById('codeTexte').textContent = code;
+  document.getElementById('avecCode').hidden = false;
+  document.getElementById('copier').addEventListener('click', function () {
+    var b = this;
+    try {
+      navigator.clipboard.writeText(code).then(function () { b.textContent = tr('copied', 'Copié !'); });
+    } catch (e) { /* copie manuelle */ }
+  });
+
+  var ua = navigator.userAgent;
+  var surIOS = /iPhone|iPad|iPod/i.test(ua);
+  var surAndroid = /Android/i.test(ua);
+  if (surIOS || surAndroid) {
+    document.getElementById('mobile').hidden = false;
+    if (surIOS) document.getElementById('android').hidden = true;
+    if (surAndroid) document.getElementById('ios').hidden = true;
+    document.getElementById('ouvrir').setAttribute('href', lienApp);
+    // Ouverture automatique si l'application est installée.
+    setTimeout(function () { location.href = lienApp; }, 400);
+    return;
+  }
+
+  document.getElementById('ordinateur').hidden = false;
+  try {
+    if (typeof QRCode === 'function') {
+      new QRCode(document.getElementById('qr'), { text: lienWeb, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M });
+    } else { document.getElementById('qr').hidden = true; }
+  } catch (e) { document.getElementById('qr').hidden = true; }
+})();
+</script>
+</body>
+</html>
