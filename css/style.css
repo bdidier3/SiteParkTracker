@@ -1406,6 +1406,15 @@ h3 {
 .release.is-latest .release-list li::before {
   background: var(--accent);
 }
+/* Intertitres d'une version (ex. « Communauté », « Mes journées au parc »). */
+.release-list li.release-group {
+  padding-left: 0;
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 1rem;
+}
+.release-list li.release-group:first-child { margin-top: 0; }
+.release-list li.release-group::before { display: none; }
 
 .callout {
   background: var(--surface);

@@ -28,9 +28,18 @@
     // Le bouton « Télécharger » de la nav pointe direct vers le bon store
     document.querySelectorAll(".nav-cta").forEach(function (a) {
       a.setAttribute("href", storeUrl);
-      a.setAttribute("target", "_blank");
-      a.setAttribute("rel", "noopener");
     });
+    // SUR TÉLÉPHONE, LES LIENS DES STORES S'OUVRENT DANS LE MÊME ONGLET.
+    //   Avec target="_blank", Safari (et surtout les navigateurs intégrés à
+    //   Instagram / TikTok, d'où vient une grande partie des visites) ouvrait
+    //   un onglet vide ou bloquait l'ouverture : on n'arrivait jamais sur
+    //   l'App Store. Dans le même onglet, le système passe directement la main
+    //   à l'App Store / au Play Store.
+    document
+      .querySelectorAll('a[href*="apps.apple.com"], a[href*="play.google.com"], .nav-cta')
+      .forEach(function (a) {
+        a.removeAttribute("target");
+      });
   }
   // Sur ordinateur : le bouton garde son comportement (défilement vers les badges).
 
